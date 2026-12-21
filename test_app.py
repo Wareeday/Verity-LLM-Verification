@@ -23,6 +23,31 @@ class Tests(unittest.TestCase):
         self.assertEqual(app.check(fact, [fact], False)["verdict"], "Supported")
         self.assertEqual(app.check(wrong, [fact], False)["verdict"], "Unknown")
 
+    @patch("app.infer", return_value=(0.01, 0.98, 0.01))
+    def test_numeric_support(self, _):
+        for claim, passage, expected in [
+            ("1,000", "1000", "Supported"),
+            ("3.5", "3.50", "Supported"),
+            (".50", "0.5", "Supported"),
+            ("-0.5", "-.50", "Supported"),
+            ("5.0", ".5", "Unknown"),
+            ("-.5", ".5", "Unknown"),
+            ("1,234,567.00", "1234567", "Supported"),
+            ("1,000", "1,001", "Unknown"),
+            ("3.50", "3.51", "Unknown"),
+            ("3.5", "3 and 5", "Unknown"),
+            ("-3.5", "3.5", "Unknown"),
+            ("3.5000000000000001", "3.5", "Unknown"),
+            ("1000", "1,00", "Unknown"),
+        ]:
+            with self.subTest(claim=claim, passage=passage):
+                result = app.check(
+                    f"The total was {claim} in 2010.",
+                    [f"The total was {passage} in 2010."],
+                    True,
+                )
+                self.assertEqual(result["verdict"], expected)
+
     @patch("app.load")
     def test_long_passage_does_not_abort_other_claims(self, load):
         import numpy as np
