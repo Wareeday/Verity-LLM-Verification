@@ -10,6 +10,19 @@ wrong = "Apollo 11 landed on the Moon in 1982."
 
 
 class Tests(unittest.TestCase):
+    def test_split_abbreviations(self):
+        sentences = [
+            "Dr. Smith moved to Paris in 2010.",
+            "Jane stayed in Berlin.",
+            "U.S. policy changed in 2020.",
+            "Try fruit, e.g. apples.",
+        ]
+        self.assertEqual(app.split(" ".join(sentences)), sentences)
+
+    def test_split_keeps_sentence_and_explicit_breaks(self):
+        self.assertEqual(app.split("Go! Why? Us. Them."), ["Go!", "Why?", "Us.", "Them."])
+        self.assertEqual(app.split("Dr.\nSmith; U.S.\npolicy"), ["Dr.", "Smith", "U.S.", "policy"])
+
     def test_invalid(self):
         with self.assertRaises(ValueError):
             app.audit(dict(source="", draft=fact))

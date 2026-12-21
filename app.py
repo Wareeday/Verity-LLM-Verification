@@ -14,7 +14,14 @@ LLM = os.getenv("OLLAMA_MODEL", "qwen2.5:0.5b")
 
 
 def split(text):
-    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|[\n;]+", text) if s.strip()]
+    # Keep common abbreviations with the following words, but always split
+    # on newlines and semicolons. Each lookbehind has a fixed width.
+    parts = re.split(
+        r"[\n;]+|(?<=[.!?])(?<!\b(?:Dr|Mr|Ms)\.)(?<!\b(?:Mrs|U\.S|e\.g|i\.e)\.)\s+",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return [s.strip() for s in parts if s.strip()]
 
 
 def words(s):
