@@ -27,6 +27,15 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.audit(dict(source="", draft=fact))
 
+    @patch("app.generate")
+    def test_blank_question(self, generate):
+        for question in ("", "   ", "\t\n"):
+            with self.subTest(question=question), self.assertRaisesRegex(
+                ValueError, "question"
+            ):
+                app.audit(dict(source=fact, draft=question, ask=True))
+        generate.assert_not_called()
+
     def test_unrelated(self):
         self.assertEqual(
             app.audit(dict(source=fact, draft="Cats sleep."))["answer"], ""
