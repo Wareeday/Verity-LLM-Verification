@@ -25,9 +25,9 @@ footer{margin-top:18px;font-size:13px;color:#566960}#logo{background:#174c40;col
 <p>Compare an English answer with your reference. Inspect the evidence before you trust a claim.</p>
 <main><section>
 <div class="row"><label for="source">Reference</label><button id="demo">Apollo example ↺</button></div>
-<textarea id="source" rows="6" maxlength="16000">The Apollo 11 mission landed on the Moon in 1969. Neil Armstrong was the first person to walk on the Moon.</textarea>
+<textarea id="source" rows="6" data-limit="16000">The Apollo 11 mission landed on the Moon in 1969. Neil Armstrong was the first person to walk on the Moon.</textarea>
 <div class="row"><label for="draft" id="caption">Draft answer</label><select id="mode" aria-label="Input mode"><option>Paste answer</option><option>Ask Ollama</option></select></div>
-<textarea id="draft" rows="6" maxlength="4000">Apollo 11 landed on the Moon in 1969.
+<textarea id="draft" rows="6" data-limit="4000">Apollo 11 landed on the Moon in 1969.
 Apollo 11 landed on the Moon in 1982.
 Neil Armstrong was born in Ohio.</textarea>
 <button id="run">Verify claims →</button>
@@ -50,6 +50,15 @@ run.onclick=async()=>{
  const current=++version
  run.disabled=true;save.hidden=true;report.textContent='Checking evidence…'
  try{
+ for(const field of [source,draft]){
+   const limit=Number(field.dataset.limit)
+   // Match Python len() on trimmed text, including non-BMP characters.
+   if(Array.from(field.value.trim()).length>limit){
+     const name=field===source?'Reference':$('caption').textContent
+     field.focus()
+     throw Error(name+' exceeds '+limit+' characters. Shorten it before verifying.')
+   }
+ }
  const response=await fetch('/audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:source.value,draft:draft.value,ask:!!mode.selectedIndex})})
  const data=await response.json()
  if(current!==version)return

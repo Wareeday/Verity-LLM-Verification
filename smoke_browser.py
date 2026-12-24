@@ -10,6 +10,13 @@ with sync_playwright() as p:
     page = browser.new_page()
     page.goto("http://127.0.0.1:" + os.getenv("PORT", "8080") + "/")
     page.wait_for_selector("article")
+    for field, limit in [("#source", 16000), ("#draft", 4000)]:
+        page.fill(field, "")
+        page.keyboard.insert_text("a" * limit + "Z")
+        assert page.input_value(field).endswith("Z")
+        page.click("#run")
+        assert f"exceeds {limit} characters" in page.inner_text("#report")
+        page.fill(field, "Example.")
     page.select_option("#mode", index=1)
     page.fill(
         "#source",
