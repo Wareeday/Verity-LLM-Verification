@@ -16,6 +16,15 @@ python -m unittest -v
 python server.py
 ```
 
+### Troubleshooting startup and requests
+
+| Symptom | What to try |
+| --- | --- |
+| Startup fails while loading the verifier | The server warms up the local model before it starts listening. Run `python download.py` in the activated environment, check any custom `VERITY_MODEL` directory, then restart `python server.py`. |
+| `/ready` returns `Ollama model unavailable` | Start Ollama, then run `ollama list`. If the default model is missing, run `ollama pull qwen2.5:0.5b`. For a custom setup, check that the installed tag matches `OLLAMA_MODEL` and the service uses `OLLAMA_PORT`. Retry `/ready`. |
+| Address already in use | Another process is listening on port 8080. Start the server on a free port with `PORT=8081 python server.py` in a POSIX shell, then open `http://127.0.0.1:8081/`. |
+| `Busy. Retry shortly.` (503) or `Please wait before retrying.` (429) | For 503, let an in-flight request finish before sending another. For 429, pause for a minute so the request window clears, then send fewer requests. |
+
 On Windows PowerShell use `.venv\Scripts\Activate.ps1`. On Linux, if Ollama is not already running, use `ollama serve` in a second terminal. Open http://127.0.0.1:8080/. Paste answer works without Ollama. Both modes require the verified NLI files. Weights, datasets, Ollama and Python dependencies are separate downloads.
 
 Choose **Ask Ollama**, paste a source, and ask one specific question. Or paste up to 16 standalone claims. Open each Evidence panel and decide whether the answer matches both the reference and the question. Approval is only available for eligible model suggestions. Download JSON to preserve the review. Changing inputs clears it. The UI has no persistent history.
