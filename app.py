@@ -225,12 +225,14 @@ def audit(data):
     ):
         raise ValueError("Expected source and draft strings and optional boolean ask.")
     source, draft = data["source"].strip(), data["draft"].strip()
+    ask = data.get("ask", False)
+    if ask and not draft:
+        raise ValueError("Enter a question before generating an answer.")
     if not source or not draft or len(source) > 16000 or len(draft) > 4000:
         raise ValueError("Provide reference and input within the size limits.")
     passages = split(source)
     if not passages or len(passages) > 180:
         raise ValueError("Use 1–180 reference sentences.")
-    ask = data.get("ask", False)
     if ask:
         if len((source + draft).encode()) > 3500:
             raise ValueError(
