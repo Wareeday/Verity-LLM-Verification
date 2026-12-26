@@ -31,13 +31,63 @@ Choose **Ask Ollama**, paste a source, and ask one specific question. Or paste u
 
 ## Contract
 
+With the server running on the default port, try these commands in a second terminal.
+
+### Check the services
+
 ```sh
 curl http://127.0.0.1:8080/health
+# {"verifier":"ready"}
+
 curl http://127.0.0.1:8080/ready
-curl http://127.0.0.1:8080/audit -H 'Content-Type: application/json' -d '{"source":"Apollo 11 landed on the Moon in 1969.","draft":"When did Apollo 11 land on the Moon?","ask":true}'
+# {"model":"qwen2.5:0.5b"}
 ```
 
-Health checks a service that has already run NLI warmup. Readiness also checks the Ollama tag list. A live generation test is separate. Set ask to false to check a draft. Machine fields answer and short_answer are suggestions. Empty strings mean no eligible result. Only the browser export adds reviewed_answer and review choices. They are editable records without authenticated identity or signature. Keep the original reference for independent review. Model confidence is not truth probability.
+`/health` responds after NLI warmup. `/ready` also checks whether Ollama lists the configured model. If it cannot find it, expect HTTP 503 with `{"error":"Ollama model unavailable"}`. Only ask mode tests generation.
+
+### Check a draft
+
+Use `source` for the reference and `draft` for the claim. Here the texts match exactly.
+
+```sh
+curl http://127.0.0.1:8080/audit -H 'Content-Type: application/json' \
+  -d '{"source":"Apollo 11 landed on the Moon in 1969.","draft":"Apollo 11 landed on the Moon in 1969.","ask":false}'
+```
+
+The response includes one row per claim. This example omits the evidence list and engine name.
+
+```json
+{
+  "review_required": true,
+  "generator": "Manual",
+  "rows": [{"claim": "Apollo 11 landed on the Moon in 1969.", "verdict": "Supported"}],
+  "answer": "Apollo 11 landed on the Moon in 1969.",
+  "short_answer": ""
+}
+```
+
+### Ask a question
+
+With `ask` set to `true`, put the question in `draft`. Ollama proposes an answer and a claim for the verifier to check.
+
+```sh
+curl http://127.0.0.1:8080/audit -H 'Content-Type: application/json' \
+  -d '{"source":"Apollo 11 landed on the Moon in 1969.","draft":"When did Apollo 11 land on the Moon?","ask":true}'
+```
+
+One possible response, shortened as above. The wording and verdict can vary.
+
+```json
+{
+  "review_required": true,
+  "generator": "qwen2.5:0.5b",
+  "rows": [{"claim": "Apollo 11 landed on the Moon in 1969.", "verdict": "Supported"}],
+  "answer": "Apollo 11 landed on the Moon in 1969.",
+  "short_answer": "1969"
+}
+```
+
+Machine fields answer and short_answer are suggestions. Empty strings mean no eligible result. Only the browser export adds reviewed_answer and review choices. They are editable records without authenticated identity or signature. Keep the original reference for independent review. Model confidence is not truth probability.
 
 Limits include 16,000 reference characters, 180 sentences, 4,000 draft characters, 600 characters per claim, 512 NLI tokens per pair and 3,500 UTF-8 bytes combined for generation. Validation returns 400. Other responses include 403 for invalid host/origin, 415 for invalid media, 429 for rate limits, 503 for saturation, and 502 for failed generation. Retry transient errors with backoff. The local server accepts two concurrent audits, 60 requests to /audit per minute per process, and at most 120 KB per request. The Ollama read timeout is 120 seconds.
 
