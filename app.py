@@ -272,6 +272,6 @@ def audit(data):
 
 
 if __name__ == "__main__":
-    from server import run
+    from runpy import run_module
 
-    run()
+    run_module("server", run_name="__main__")
