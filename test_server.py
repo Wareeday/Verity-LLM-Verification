@@ -1,11 +1,67 @@
 import collections
 import io
 import json
+import os
+import runpy
+import subprocess
+import sys
 import threading
 import unittest
-from unittest.mock import Mock, patch
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import ANY, Mock, call, patch
 
 import server
+
+
+class StartupTests(unittest.TestCase):
+    def test_invalid_port_reports_one_clear_line(self):
+        value = "not-a-port\nexample"
+        with TemporaryDirectory() as folder:
+            env = dict(os.environ, PORT=value, VERITY_MODEL=str(Path(folder) / "missing"))
+            for entrypoint in ("server.py", "app.py"):
+                with self.subTest(entrypoint=entrypoint):
+                    script = Path(server.__file__).with_name(entrypoint)
+                    result = subprocess.run(
+                        [sys.executable, "-B", str(script)],
+                        env=env, capture_output=True, encoding="utf-8", timeout=10,
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(len(result.stderr.splitlines()), 1, result.stderr)
+                    self.assertIn("PORT", result.stderr)
+                    self.assertIn(repr(value), result.stderr)
+                    self.assertIn("integer", result.stderr)
+
+    def test_valid_port_reaches_waitress_after_warmup(self):
+        for entrypoint in ("server", "app"):
+            for value in ("8081", "0"):
+                calls = Mock()
+                with (
+                    self.subTest(entrypoint=entrypoint, port=value),
+                    patch.dict(os.environ, PORT=value),
+                    patch.dict(sys.modules),
+                    patch("app.infer", calls.infer),
+                    patch("waitress.serve", calls.serve),
+                ):
+                    sys.modules.pop("server", None)
+                    runpy.run_module(entrypoint, run_name="__main__")
+                    self.assertEqual(
+                        calls.mock_calls,
+                        [
+                            call.infer("The sky is blue.", "The sky is blue."),
+                            call.serve(
+                                ANY, host="127.0.0.1", port=int(value), threads=6,
+                                connection_limit=32, max_request_body_size=120000,
+                                max_request_header_size=8192, channel_timeout=180,
+                            ),
+                        ],
+                    )
+                    self.assertIsInstance(calls.serve.call_args.kwargs["port"], int)
+
+    def test_invalid_port_on_import_still_raises_value_error(self):
+        with patch.dict(os.environ, PORT="not-a-port"):
+            with self.assertRaises(ValueError):
+                runpy.run_module("server", run_name="imported_server")
 
 
 class HandlerTests(unittest.TestCase):

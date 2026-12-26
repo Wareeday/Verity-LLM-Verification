@@ -10,7 +10,13 @@ from waitress import serve
 
 import app
 
-port = int(os.getenv("PORT", "8080"))
+_port_text = os.getenv("PORT", "8080")
+try:
+    port = int(_port_text)
+except ValueError:
+    if __name__ != "__main__":
+        raise
+    raise SystemExit(f"Invalid PORT value {_port_text!r}. Expected an integer.") from None
 slots = threading.BoundedSemaphore(2)
 recent = collections.deque()
 lock = threading.Lock()
