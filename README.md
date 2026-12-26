@@ -16,6 +16,16 @@ python -m unittest -v
 python server.py
 ```
 
+### Environment variables
+
+| Variable | What it controls | Default |
+| --- | --- | --- |
+| `VERITY_MODEL` | Directory where `download.py` saves the verifier files and the verifier loads them. | `model/` beside `app.py` and `download.py` |
+| `OLLAMA_MODEL` | Ollama model tag used for Ask Ollama. | `qwen2.5:0.5b` |
+| `OLLAMA_PORT` | Port of the local Ollama service. | `11434` |
+| `PORT` | Verity's loopback port, also used by the QA and browser smoke scripts. | `8080` |
+| `CHROMIUM` | Path to a Chromium executable for `smoke_browser.py` only. | Unset (Playwright's default Chromium executable) |
+
 ### Troubleshooting startup and requests
 
 | Symptom | What to try |
